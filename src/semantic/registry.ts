@@ -19,6 +19,8 @@ import type {
 export interface SurfaceDefinition {
   mode: number;
   noiseScale: number;
+  shaderChunk?: string;
+  uniforms?: Record<string, number>;
 }
 
 export interface VibeDefinition {
@@ -180,22 +182,31 @@ export function listTokens(): TokenRegistrySnapshot {
 }
 
 export function registerSurface(name: string, def: SurfaceDefinition): void {
-  surfaceRegistry.set(name, def);
+  assertTokenName(name, 'surface');
+  assertSurfaceDefinition(name, def);
+  surfaceRegistry.set(name, {
+    ...def,
+    uniforms: def.uniforms ? { ...def.uniforms } : undefined,
+  });
 }
 
 export function registerVibe(name: string, def: VibeDefinition): void {
+  assertTokenName(name, 'vibe');
   vibeRegistry.set(name, def);
 }
 
 export function registerReactivity(name: string, def: ReactivityDefinition): void {
+  assertTokenName(name, 'reactivity');
   reactivityRegistry.set(name, def);
 }
 
 export function registerFidelity(name: string, def: FidelityDefinition): void {
+  assertTokenName(name, 'fidelity');
   fidelityRegistry.set(name, def);
 }
 
 export function registerPalette(name: string, def: PaletteDefinition): void {
+  assertTokenName(name, 'palette');
   paletteRegistry.set(name, def);
 }
 
@@ -350,4 +361,31 @@ function hexToRGB(hex: string): [number, number, number] {
     parseInt(h.substring(2, 4), 16) / 255,
     parseInt(h.substring(4, 6), 16) / 255,
   ];
+}
+
+function assertTokenName(name: string, kind: string): void {
+  if (!name.trim()) {
+    throw new TypeError(`[SMNTC] ${kind} token name must be non-empty.`);
+  }
+}
+
+function assertSurfaceDefinition(name: string, def: SurfaceDefinition): void {
+  if (!Number.isFinite(def.mode)) {
+    throw new TypeError(`[SMNTC] Surface "${name}" requires a finite numeric mode.`);
+  }
+  if (!Number.isFinite(def.noiseScale)) {
+    throw new TypeError(`[SMNTC] Surface "${name}" requires a finite numeric noiseScale.`);
+  }
+  if (def.shaderChunk !== undefined && !def.shaderChunk.trim()) {
+    throw new TypeError(`[SMNTC] Surface "${name}" shaderChunk must be non-empty when provided.`);
+  }
+
+  for (const [uniformName, value] of Object.entries(def.uniforms ?? {})) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(uniformName)) {
+      throw new TypeError(`[SMNTC] Surface "${name}" has invalid custom uniform name: "${uniformName}".`);
+    }
+    if (!Number.isFinite(value)) {
+      throw new TypeError(`[SMNTC] Surface "${name}" uniform "${uniformName}" must be finite.`);
+    }
+  }
 }

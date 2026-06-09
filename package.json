@@ -5,7 +5,10 @@
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/web/index.mjs",
+    "./dist/web/index.iife.global.js"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/NAME0x0/SMNTC.git"
@@ -63,9 +66,13 @@
     "build": "tsup",
     "analyze": "tsup --analyze",
     "dev": "tsup --watch",
-    "lint": "eslint src/",
+    "lint": "eslint src/ apps/demo/ tests/",
     "size": "size-limit",
     "typecheck": "tsc --noEmit",
+    "demo:dev": "npm run build && vite --config apps/demo/vite.config.ts",
+    "demo:build": "npm run build && vite build --config apps/demo/vite.config.ts",
+    "demo:preview": "vite preview --config apps/demo/vite.config.ts",
+    "test:e2e": "node scripts/playwright-smoke.mjs",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:contracts": "vitest run src/integration/schema-v2.contract.test.ts src/integration/release-hygiene.contract.test.ts",
@@ -84,15 +91,15 @@
   "size-limit": [
     {
       "path": "dist/index.mjs",
-      "limit": "67 KB"
+      "limit": "30 KB"
     },
     {
       "path": "dist/react/index.mjs",
-      "limit": "70 KB"
+      "limit": "30 KB"
     },
     {
       "path": "dist/web/index.mjs",
-      "limit": "80 KB"
+      "limit": "30 KB"
     }
   ],
   "keywords": [
@@ -119,6 +126,8 @@
   "author": "",
   "license": "MIT",
   "peerDependencies": {
+    "@react-three/fiber": ">=8.0.0",
+    "react": ">=18.0.0",
     "three": ">=0.150.0"
   },
   "peerDependenciesMeta": {
@@ -130,16 +139,23 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@react-three/fiber": "^9.6.1",
     "@size-limit/preset-small-lib": "^12.0.0",
     "@types/node": "^25.2.1",
     "@types/opentype.js": "^1.3.9",
     "@types/three": "^0.160.0",
+    "@typescript-eslint/eslint-plugin": "^8.61.0",
+    "@typescript-eslint/parser": "^8.61.0",
+    "eslint": "^10.4.1",
     "happy-dom": "^20.8.3",
     "jsdom": "^28.1.0",
+    "react": "^19.2.7",
     "size-limit": "^11.1.0",
     "three": "^0.170.0",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0",
+    "vite": "^7.3.5",
     "vitest": "^4.0.18"
   },
   "dependencies": {

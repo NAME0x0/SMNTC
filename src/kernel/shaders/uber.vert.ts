@@ -32,6 +32,8 @@ uniform vec3  uPointer;           // Pointer position in world space
 uniform float uShockTime;         // Time since last shockwave trigger
 uniform float uAngle;             // Displacement rotation angle in radians
 
+// __SMNTC_CUSTOM_SURFACE_UNIFORMS__
+
 // ---- Varyings ----
 varying vec3  vNormal;
 varying vec3  vPosition;
@@ -216,6 +218,8 @@ float waveDisplacement(vec3 pos, float t) {
   return wave * uAmplitude * uIntensity;
 }
 
+// __SMNTC_CUSTOM_SURFACE_CHUNK__
+
 float getDisplacement(vec3 pos, float t) {
   // Apply angle rotation to displacement sampling position
   float ca = cos(uAngle);
@@ -234,6 +238,7 @@ float getDisplacement(vec3 pos, float t) {
   if (uSurfaceMode < 4.5) return organicDisplacement(rotPos, t);
   if (uSurfaceMode < 5.5) return terrainDisplacement(rotPos, t);
   if (uSurfaceMode < 6.5) return plasmaDisplacement(rotPos, t);
+  // __SMNTC_CUSTOM_SURFACE_BRANCH__
   return waveDisplacement(rotPos, t);
 }
 

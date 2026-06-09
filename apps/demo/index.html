@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="SMNTC static WebGL demo for semantic motion surfaces."
+    />
+    <title>SMNTC Demo</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="SMNTC animated surface preview"></canvas>
+
+      <aside class="panel" aria-label="SMNTC demo controls">
+        <header class="panel__header">
+          <div>
+            <p class="eyebrow">SMNTC</p>
+            <h1>Semantic Surface Demo</h1>
+          </div>
+          <output id="fps" class="fps" aria-label="Frames per second">-- fps</output>
+        </header>
+
+        <section class="control-group" aria-labelledby="surface-heading">
+          <h2 id="surface-heading">Surface</h2>
+          <div class="segmented" id="surfaceControls"></div>
+        </section>
+
+        <section class="control-group" aria-labelledby="vibe-heading">
+          <h2 id="vibe-heading">Vibe</h2>
+          <div class="segmented" id="vibeControls"></div>
+        </section>
+
+        <section class="control-group" aria-labelledby="palette-heading">
+          <h2 id="palette-heading">Palette</h2>
+          <div class="swatches" id="paletteControls"></div>
+        </section>
+
+        <section class="control-group" aria-labelledby="shape-heading">
+          <h2 id="shape-heading">Shape</h2>
+          <div class="toolbar">
+            <button class="icon-btn" type="button" data-geometry="plane" aria-label="Plane">□</button>
+            <button class="icon-btn" type="button" data-geometry="sphere" aria-label="Sphere">◯</button>
+            <button class="icon-btn" type="button" data-geometry="torus" aria-label="Torus">◎</button>
+          </div>
+        </section>
+
+        <section class="control-grid" aria-label="Numeric controls">
+          <label>
+            <span>Intensity</span>
+            <input id="intensity" type="range" min="0" max="2" value="1" step="0.05" />
+          </label>
+          <label>
+            <span>Speed</span>
+            <input id="speed" type="range" min="0" max="5" value="1" step="0.05" />
+          </label>
+          <label>
+            <span>Glow</span>
+            <input id="glow" type="range" min="0" max="2" value="0.4" step="0.05" />
+          </label>
+          <label>
+            <span>Grain</span>
+            <input id="grain" type="range" min="0" max="1" value="0.08" step="0.02" />
+          </label>
+        </section>
+
+        <pre id="configPreview" aria-label="Current SMNTC configuration"></pre>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

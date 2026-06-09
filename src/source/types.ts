@@ -1,4 +1,5 @@
 import type { BufferGeometry, Texture } from 'three';
+import type { RasterImageData } from '../mesh/contour-mesh';
 
 export type SourceType = 'geometry' | 'text' | 'svg' | 'image';
 
@@ -12,6 +13,8 @@ export interface TextSourceConfig extends SMNTCSourceConfig {
   type: 'text';
   content: string;
   font?: string;
+  /** Preloaded font bytes. When present, no font URL is fetched. */
+  fontData?: ArrayBuffer;
   size?: number;
   extrude?: number;
   bevel?: boolean;
@@ -27,7 +30,9 @@ export interface SVGSourceConfig extends SMNTCSourceConfig {
 
 export interface ImageSourceConfig extends SMNTCSourceConfig {
   type: 'image';
-  src: string;
+  src?: string;
+  /** Predecoded raster data. When present, no image URL is fetched or decoded. */
+  imageData?: RasterImageData;
   threshold?: number;
   simplify?: number;
   adaptiveDensity?: number;

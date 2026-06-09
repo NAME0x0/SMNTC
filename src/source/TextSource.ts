@@ -1,6 +1,5 @@
 import { ExtrudeGeometry, ShapePath } from 'three';
 import type { BufferGeometry, Shape } from 'three';
-import { parse } from 'opentype.js';
 import type { Path, PathCommand } from 'opentype.js';
 import type { SMNTCSource, TextSourceConfig } from './types';
 
@@ -25,6 +24,8 @@ const SYSTEM_FONT_FALLBACKS: Record<string, string> = {
 export class TextSource implements SMNTCSource {
   readonly type = 'text' as const;
   readonly config: TextSourceConfig;
+
+  private static opentypeModulePromise: Promise<typeof import('opentype.js')> | null = null;
 
   private geometry: BufferGeometry | null = null;
   private geometryPromise: Promise<BufferGeometry> | null = null;
@@ -65,8 +66,8 @@ export class TextSource implements SMNTCSource {
       throw new TypeError('[SMNTC] TextSource requires non-empty text content.');
     }
 
-    const fontUrl = await this.resolveFontUrl(this.config.font);
-    const fontData = await this.fetchArrayBuffer(fontUrl);
+    const fontData = this.config.fontData ?? await this.fetchArrayBuffer(await this.resolveFontUrl(this.config.font));
+    const { parse } = await TextSource.loadOpenTypeModule();
     const font = parse(fontData);
     const fontSize = this.normalizeSize(this.config.size);
     const glyphPaths = font.getPaths(content, 0, 0, fontSize, { kerning: true });
@@ -97,6 +98,15 @@ export class TextSource implements SMNTCSource {
     geometry.computeVertexNormals();
     geometry.center();
     return geometry;
+  }
+
+  private static loadOpenTypeModule(): Promise<typeof import('opentype.js')> {
+    if (!TextSource.opentypeModulePromise) {
+      // Keep opentype.js out of the root bundle hot path.
+      const moduleId = 'opentype.js';
+      TextSource.opentypeModulePromise = import(/* @vite-ignore */ moduleId) as Promise<typeof import('opentype.js')>;
+    }
+    return TextSource.opentypeModulePromise;
   }
 
   private pathToShapes(path: Path): Shape[] {

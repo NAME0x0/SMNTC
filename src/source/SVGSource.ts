@@ -1,6 +1,5 @@
 import { ExtrudeGeometry } from 'three';
 import type { BufferGeometry, Shape } from 'three';
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import type { SMNTCSource, SVGSourceConfig } from './types';
 
 const URL_SCHEME_REGEX = /^(https?:\/\/|data:|blob:|file:|\/|\.\/|\.\.\/)/i;
@@ -8,6 +7,9 @@ const URL_SCHEME_REGEX = /^(https?:\/\/|data:|blob:|file:|\/|\.\/|\.\.\/)/i;
 export class SVGSource implements SMNTCSource {
   readonly type = 'svg' as const;
   readonly config: SVGSourceConfig;
+
+  private static svgLoaderModulePromise:
+    Promise<typeof import('three/examples/jsm/loaders/SVGLoader.js')> | null = null;
 
   private geometry: BufferGeometry | null = null;
   private geometryPromise: Promise<BufferGeometry> | null = null;
@@ -89,7 +91,8 @@ export class SVGSource implements SMNTCSource {
     return this.parseSvgText(this.wrapPathDataInSvg(input));
   }
 
-  private parseSvgText(svgText: string): Shape[] {
+  private async parseSvgText(svgText: string): Promise<Shape[]> {
+    const { SVGLoader } = await SVGSource.loadSvgLoaderModule();
     const loader = new SVGLoader();
     const svgData = loader.parse(svgText);
 
@@ -98,6 +101,18 @@ export class SVGSource implements SMNTCSource {
       shapes.push(...SVGLoader.createShapes(path));
     }
     return shapes;
+  }
+
+  private static loadSvgLoaderModule():
+    Promise<typeof import('three/examples/jsm/loaders/SVGLoader.js')> {
+    if (!SVGSource.svgLoaderModulePromise) {
+      // Keep SVGLoader out of the root bundle hot path.
+      const moduleId = 'three/examples/jsm/loaders/SVGLoader.js';
+      SVGSource.svgLoaderModulePromise = import(/* @vite-ignore */ moduleId) as Promise<
+        typeof import('three/examples/jsm/loaders/SVGLoader.js')
+      >;
+    }
+    return SVGSource.svgLoaderModulePromise;
   }
 
   private centerAndNormalize(geometry: BufferGeometry): void {

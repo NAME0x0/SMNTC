@@ -63,7 +63,8 @@ describe('smntc.schema.v2 canonical contract', () => {
     expect(svg.required).toContain('path');
     expect(svg.properties?.content).toBeUndefined();
 
-    expect(image.required).toContain('src');
+    expect(image.required).not.toContain('src');
+    expect(image.properties?.imageData).toBeDefined();
     expect(geometry.required).toContain('geometry');
   });
 

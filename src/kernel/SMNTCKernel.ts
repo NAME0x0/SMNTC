@@ -37,6 +37,8 @@ import { Spring } from '../physics/spring';
 import type { SpringConfig } from '../physics/spring';
 import { InputProxy } from '../reactivity/input-proxy';
 import { AutoScaler } from '../performance/auto-scaler';
+import { cloneConfigSnapshot, cloneSourceConfig } from './config-snapshot';
+import { buildCustomSurfaceShaderBinding } from './custom-surface';
 
 const FIDELITY_TARGET_RATIOS: Record<Fidelity, number> = {
   ultra: 1.0,
@@ -135,6 +137,8 @@ export class SMNTCKernel {
   private lodVertexCounts: number[] = [];
   private generatedLodGeometries: BufferGeometry[] = [];
   private shaderVariantKey = '';
+  private customSurfaceShaderKey = '';
+  private customSurfaceUniformKeys: string[] = [];
 
   constructor(options: SMNTCKernelOptions = {}) {
     // Resolve full config with defaults
@@ -178,6 +182,7 @@ export class SMNTCKernel {
         derivatives: true, // Required for fwidth() in fragment shader
       },
     });
+    this.syncCustomSurfaceShader();
     this.applyShaderVariant(this.constants);
 
     // Clock for frame timing
@@ -195,10 +200,7 @@ export class SMNTCKernel {
     this.autoScaler.onFidelityChange = (fidelity) => {
       this.config.fidelity = fidelity;
       const newConstants = this.resolveActiveConstants();
-      this.constants.segments = newConstants.segments;
-      this.constants.wireframeWidth = newConstants.wireframeWidth;
-      // Note: geometry rebuild would be needed for segment count changes
-      // in a production build — here we adjust wireframe width only
+      this.syncResolvedConstants(newConstants);
       this.springs.setTarget('wireframeWidth', newConstants.wireframeWidth);
       this.applyCurrentFidelityGeometry();
     };
@@ -281,7 +283,57 @@ export class SMNTCKernel {
     sp.chromatic.setTarget(c.chromatic);
     sp.vignette.setTarget(c.vignette);
     sp.blur.setTarget(c.blur);
+    this.syncResolvedConstants(c);
+  }
+
+  private syncResolvedConstants(c: ShaderConstants): void {
+    this.constants = c;
+    this.uniforms.uBackgroundColor.value.set(...c.backgroundColor);
+    this.uniforms.uWireframe.value = c.wireframe ? 1.0 : 0.0;
+    this.applyMaterialRenderState(c.wireframe);
+    this.syncCustomSurfaceShader();
     this.applyShaderVariant(c);
+  }
+
+  private syncCustomSurfaceShader(): void {
+    const binding = buildCustomSurfaceShaderBinding(this.config, this.layers);
+    if (binding.key !== this.customSurfaceShaderKey) {
+      this.customSurfaceShaderKey = binding.key;
+      this.material.vertexShader = binding.vertexShader;
+      this.material.needsUpdate = true;
+    }
+
+    const materialUniforms = this.material.uniforms;
+    for (const key of this.customSurfaceUniformKeys) {
+      if (!(key in binding.uniforms)) {
+        delete materialUniforms[key];
+      }
+    }
+
+    for (const [key, uniform] of Object.entries(binding.uniforms)) {
+      if (key in materialUniforms) {
+        materialUniforms[key].value = uniform.value;
+      } else {
+        materialUniforms[key] = uniform;
+      }
+    }
+
+    this.customSurfaceUniformKeys = Object.keys(binding.uniforms);
+  }
+
+  private applyMaterialRenderState(wireframe: boolean): void {
+    const nextDepthWrite = !wireframe;
+    const nextBlending = wireframe ? AdditiveBlending : NormalBlending;
+    if (
+      this.material.depthWrite === nextDepthWrite
+      && this.material.blending === nextBlending
+    ) {
+      return;
+    }
+
+    this.material.depthWrite = nextDepthWrite;
+    this.material.blending = nextBlending;
+    this.material.needsUpdate = true;
   }
 
   private resolveShaderVariantDefines(c: ShaderConstants): Record<string, number> {
@@ -582,8 +634,9 @@ export class SMNTCKernel {
    */
   setSource(source: AnySourceConfig | null): this {
     const token = ++this.sourceToken;
+    const nextSource = cloneSourceConfig(source);
 
-    this.sourceConfig = source;
+    this.sourceConfig = nextSource;
     this.sourceError = null;
     this.sourceGeometry = null;
     this.sourceGeometryPromise = null;
@@ -593,11 +646,11 @@ export class SMNTCKernel {
     this.source?.dispose();
     this.source = null;
 
-    if (!source) {
+    if (!nextSource) {
       return this;
     }
 
-    this.source = createSource(source);
+    this.source = createSource(nextSource);
     this.bindSourceMask();
 
     this.sourceGeometryPromise = this.source.getGeometry()
@@ -692,6 +745,18 @@ export class SMNTCKernel {
   setVibe(vibe: Vibe): this {
     this.config.vibe = vibe;
     this.pushSpringTargets(this.resolveActiveConstants());
+    return this;
+  }
+
+  /**
+   * Rebuild the internal LOD cache after external code replaces mesh geometry.
+   */
+  refreshGeometry(geometry: BufferGeometry | null = this.mesh?.geometry ?? null): this {
+    if (!this.mesh || !geometry) {
+      return this;
+    }
+
+    this.rebuildLodsFromGeometry(geometry, this.mesh);
     return this;
   }
 
@@ -921,7 +986,7 @@ export class SMNTCKernel {
 
   /** The current resolved config (read-only snapshot). */
   getConfig(): Readonly<Required<SMNTCConfig>> {
-    return { ...this.config };
+    return cloneConfigSnapshot(this.config);
   }
 
   /** Current composed layer stack (if provided). */
@@ -931,7 +996,7 @@ export class SMNTCKernel {
 
   /** Current source configuration (if provided). */
   getSourceConfig(): Readonly<AnySourceConfig> | null {
-    return this.sourceConfig;
+    return cloneSourceConfig(this.sourceConfig);
   }
 
   /** The raw uniforms object (for advanced users). */

@@ -150,8 +150,10 @@ export class SMNTCSurfaceElement extends HTMLElement {
   private rebuildGeometry(): void {
     if (!this.mesh) return;
     const next = this.createGeometry();
-    this.mesh.geometry.dispose();
+    const previous = this.mesh.geometry;
     this.mesh.geometry = next;
+    this.kernel?.refreshGeometry(next);
+    previous.dispose();
   }
 
   private createGeometry(): PlaneGeometry | IcosahedronGeometry | TorusGeometry {

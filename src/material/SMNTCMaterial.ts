@@ -27,6 +27,8 @@ import { SpringBank, Spring } from '../physics/spring';
 import type { SpringConfig } from '../physics/spring';
 import { InputProxy } from '../reactivity/input-proxy';
 import { AutoScaler } from '../performance/auto-scaler';
+import { cloneConfigSnapshot } from '../kernel/config-snapshot';
+import { buildCustomSurfaceShaderBinding } from '../kernel/custom-surface';
 
 const FIDELITY_TARGET_RATIOS: Record<Fidelity, number> = {
   ultra: 1.0,
@@ -106,6 +108,8 @@ export class SMNTCMaterial extends ShaderMaterial {
   private lodVertexCounts: number[] = [];
   private generatedLodGeometries: BufferGeometry[] = [];
   private shaderVariantKey = '';
+  private customSurfaceShaderKey = '';
+  private customSurfaceUniformKeys: string[] = [];
 
   private _disposed = false;
   private _lastFrameTime = 0;
@@ -158,6 +162,7 @@ export class SMNTCMaterial extends ShaderMaterial {
     this.constants = constants;
     this.smntcUniforms = uniforms;
     this.clock = new Clock(false);
+    this.syncCustomSurfaceShader();
     this.applyShaderVariant(constants);
 
     this.springs = new SpringBank(options.springConfig);
@@ -170,8 +175,7 @@ export class SMNTCMaterial extends ShaderMaterial {
     this.autoScaler.onFidelityChange = (fidelity) => {
       this.config.fidelity = fidelity;
       const newConstants = this.resolveActiveConstants(this.config, this.layers);
-      this.constants.segments = newConstants.segments;
-      this.constants.wireframeWidth = newConstants.wireframeWidth;
+      this.syncResolvedConstants(newConstants);
       this.springs.setTarget('wireframeWidth', newConstants.wireframeWidth);
       this.applyCurrentFidelityGeometry();
     };
@@ -236,7 +240,56 @@ export class SMNTCMaterial extends ShaderMaterial {
     sp.chromatic.setTarget(c.chromatic);
     sp.vignette.setTarget(c.vignette);
     sp.blur.setTarget(c.blur);
+    this.syncResolvedConstants(c);
+  }
+
+  private syncResolvedConstants(c: ShaderConstants): void {
+    this.constants = c;
+    this.smntcUniforms.uBackgroundColor.value.set(...c.backgroundColor);
+    this.smntcUniforms.uWireframe.value = c.wireframe ? 1.0 : 0.0;
+    this.applyMaterialRenderState(c.wireframe);
+    this.syncCustomSurfaceShader();
     this.applyShaderVariant(c);
+  }
+
+  private syncCustomSurfaceShader(): void {
+    const binding = buildCustomSurfaceShaderBinding(this.config, this.layers);
+    if (binding.key !== this.customSurfaceShaderKey) {
+      this.customSurfaceShaderKey = binding.key;
+      this.vertexShader = binding.vertexShader;
+      this.needsUpdate = true;
+    }
+
+    for (const key of this.customSurfaceUniformKeys) {
+      if (!(key in binding.uniforms)) {
+        delete this.uniforms[key];
+      }
+    }
+
+    for (const [key, uniform] of Object.entries(binding.uniforms)) {
+      if (key in this.uniforms) {
+        this.uniforms[key].value = uniform.value;
+      } else {
+        this.uniforms[key] = uniform;
+      }
+    }
+
+    this.customSurfaceUniformKeys = Object.keys(binding.uniforms);
+  }
+
+  private applyMaterialRenderState(wireframe: boolean): void {
+    const nextDepthWrite = !wireframe;
+    const nextBlending = wireframe ? AdditiveBlending : NormalBlending;
+    if (
+      this.depthWrite === nextDepthWrite
+      && this.blending === nextBlending
+    ) {
+      return;
+    }
+
+    this.depthWrite = nextDepthWrite;
+    this.blending = nextBlending;
+    this.needsUpdate = true;
   }
 
   private resolveShaderVariantDefines(c: ShaderConstants): Record<string, number> {
@@ -475,6 +528,15 @@ export class SMNTCMaterial extends ShaderMaterial {
     return this;
   }
 
+  refreshGeometry(geometry: BufferGeometry | null = this.mesh?.geometry ?? null): this {
+    if (!this.mesh || !geometry) {
+      return this;
+    }
+
+    this.rebuildLodsFromGeometry(geometry, this.mesh);
+    return this;
+  }
+
   setSurface(surface: Surface): this {
     this.config.surface = surface;
     const c = this.resolveActiveConstants(this.config, this.layers);
@@ -635,7 +697,7 @@ export class SMNTCMaterial extends ShaderMaterial {
   // =========================================================================
 
   getConfig(): Readonly<Required<SMNTCConfig>> {
-    return { ...this.config };
+    return cloneConfigSnapshot(this.config);
   }
 
   getLayers(): ReadonlyArray<LayerConfig> {

@@ -258,6 +258,9 @@
           "type": "string",
           "description": "Font family or URL (ttf/otf/woff or Google Fonts spec)."
         },
+        "fontData": {
+          "description": "Preloaded font bytes for programmatic configs. Not representable in pure JSON files."
+        },
         "size": {
           "type": "number",
           "minimum": 0.001,
@@ -315,13 +318,16 @@
     },
     "imageSourceConfig": {
       "type": "object",
-      "required": ["type", "src"],
+      "required": ["type"],
       "properties": {
         "type": { "const": "image" },
         "src": {
           "type": "string",
           "minLength": 1,
           "description": "Image URL/path/data URI."
+        },
+        "imageData": {
+          "description": "Predecoded RGBA raster data for programmatic configs. Not representable in pure JSON files."
         },
         "threshold": {
           "type": "number",

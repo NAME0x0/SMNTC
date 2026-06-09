@@ -45,9 +45,21 @@ export class ImageSource implements SMNTCSource {
   }
 
   private async buildGeometry(): Promise<BufferGeometry> {
-    const source = this.config.src.trim();
+    if (this.config.imageData) {
+      return buildContourGeometryFromImageData(this.config.imageData, {
+        threshold: this.config.threshold,
+        simplify: this.config.simplify,
+        adaptiveDensity: this.config.adaptiveDensity ?? 0.75,
+        maxAdaptiveSubdivisions: 8,
+        depth: 0.08,
+        segments: 8,
+        maxContours: 64,
+      });
+    }
+
+    const source = this.config.src?.trim() ?? '';
     if (!source) {
-      throw new TypeError('[SMNTC] ImageSource requires a non-empty `src` value.');
+      throw new TypeError('[SMNTC] ImageSource requires a non-empty `src` value or predecoded `imageData`.');
     }
 
     const raster = await this.loadRasterData(source);

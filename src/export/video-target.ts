@@ -26,6 +26,13 @@ export interface VideoExportResult {
   frames: number;
 }
 
+export interface VideoExportSupport {
+  webcodecs: boolean;
+  mediaRecorder: boolean;
+  requiresMuxerForWebCodecs: boolean;
+  mimeTypes: string[];
+}
+
 type ResolvedVideoExportOptions = VideoExportOptions & {
   fps: number;
   durationMs: number;
@@ -51,8 +58,8 @@ export async function exportCanvasVideo(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   options: VideoExportOptions = {},
 ): Promise<VideoExportResult> {
-  const fps = options.fps ?? 30;
-  const durationMs = options.durationMs ?? 6000;
+  const fps = normalizePositiveNumber(options.fps ?? 30, 'fps');
+  const durationMs = normalizePositiveNumber(options.durationMs ?? 6000, 'durationMs');
   const frameCount = Math.max(1, Math.round((durationMs / 1000) * fps));
   const resolved: ResolvedVideoExportOptions = {
     ...options,
@@ -73,6 +80,16 @@ export async function exportCanvasVideo(
   }
 
   return exportWithMediaRecorder(canvas, resolved);
+}
+
+export function getVideoExportSupport(canvas?: HTMLCanvasElement | OffscreenCanvas): VideoExportSupport {
+  const mimeTypes = listSupportedMediaRecorderMimeTypes();
+  return {
+    webcodecs: isWebCodecsAvailable(),
+    mediaRecorder: canvas ? canUseMediaRecorder(canvas) : typeof MediaRecorder !== 'undefined',
+    requiresMuxerForWebCodecs: true,
+    mimeTypes,
+  };
 }
 
 function isWebCodecsAvailable(): boolean {
@@ -251,6 +268,10 @@ async function exportWithMediaRecorder(
 }
 
 function selectMediaRecorderMimeType(): string | undefined {
+  return listSupportedMediaRecorderMimeTypes()[0];
+}
+
+function listSupportedMediaRecorderMimeTypes(): string[] {
   const candidates = [
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
@@ -259,20 +280,21 @@ function selectMediaRecorderMimeType(): string | undefined {
   ];
 
   if (typeof MediaRecorder === 'undefined') {
-    return undefined;
+    return [];
   }
 
   if (typeof MediaRecorder.isTypeSupported !== 'function') {
-    return undefined;
+    return candidates;
   }
 
+  const supported: string[] = [];
   for (const candidate of candidates) {
     if (MediaRecorder.isTypeSupported(candidate)) {
-      return candidate;
+      supported.push(candidate);
     }
   }
 
-  return undefined;
+  return supported;
 }
 
 function delay(ms: number): Promise<void> {
@@ -374,6 +396,13 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
     throw new Error('[SMNTC] Video export aborted.');
   }
+}
+
+function normalizePositiveNumber(value: number, name: string): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new TypeError(`[SMNTC] Video export option ${name} must be a finite positive number.`);
+  }
+  return value;
 }
 
 function formatErrorMessage(error: unknown): string {

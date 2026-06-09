@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "buildCommand": "npm run demo:build",
+  "outputDirectory": "apps/demo/dist",
+  "installCommand": "npm ci",
+  "framework": null,
+  "cleanUrls": true,
+  "trailingSlash": false
+}

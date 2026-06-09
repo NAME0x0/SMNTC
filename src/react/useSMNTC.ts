@@ -3,15 +3,10 @@
 // Creates and manages an SMNTCKernel instance within a React lifecycle.
 // ============================================================================
 
-// NOTE: React types are declared inline to avoid hard dependency.
-// Consumers must have React installed as a peer dependency.
-
+import { useEffect, useRef } from 'react';
 import { SMNTCKernel } from '../kernel/SMNTCKernel';
 import type { SMNTCKernelOptions } from '../kernel/SMNTCKernel';
 import type { SMNTCConfig } from '../semantic/tokens';
-
-// We import React types at the type level only
-type RefObject<T> = { current: T | null };
 
 /**
  * Creates and manages an SMNTCKernel instance.
@@ -34,25 +29,14 @@ type RefObject<T> = { current: T | null };
  * ```
  */
 export function useSMNTC(options: SMNTCKernelOptions = {}): SMNTCKernel {
-  // Dynamic import to avoid hard dependency on React
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  let React: any;
-  try {
-    React = require('react');
-  } catch {
-    throw new Error(
-      '[SMNTC] useSMNTC requires React as a peer dependency. Install it with: npm install react',
-    );
-  }
-
-  const kernelRef: RefObject<SMNTCKernel> = React.useRef(null);
+  const kernelRef = useRef<SMNTCKernel | null>(null);
 
   if (!kernelRef.current) {
     kernelRef.current = new SMNTCKernel(options);
   }
 
   // Dispose on unmount
-  React.useEffect(() => {
+  useEffect(() => {
     return () => {
       kernelRef.current?.dispose();
       kernelRef.current = null;
@@ -69,14 +53,7 @@ export function useSMNTCConfig(
   kernel: SMNTCKernel | null,
   config: Partial<SMNTCConfig>,
 ): void {
-  let React: any;
-  try {
-    React = require('react');
-  } catch {
-    return;
-  }
-
-  React.useEffect(() => {
+  useEffect(() => {
     if (kernel) {
       kernel.configure(config);
     }

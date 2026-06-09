@@ -3,25 +3,11 @@
 // A declarative wrapper that renders a topographic mesh with semantic props.
 // ============================================================================
 
+import * as React from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { SMNTCKernel } from '../kernel/SMNTCKernel';
-import type { SMNTCConfig, Surface, Vibe, Reactivity, Palette, Fidelity } from '../semantic/tokens';
+import type { SMNTCConfig } from '../semantic/tokens';
 import { DEFAULTS, resolveConstants } from '../semantic/transformer';
-
-// Module-scope dynamic imports — executed once at first import, not per render.
-let React: any;
-let Fiber: any;
-
-try {
-  React = require('react');
-} catch {
-  // Will throw at component call time if React is missing
-}
-
-try {
-  Fiber = require('@react-three/fiber');
-} catch {
-  // Will throw at component call time if R3F is missing
-}
 
 /**
  * Props for the <SMNTCSurface /> component.
@@ -66,15 +52,6 @@ export interface SMNTCSurfaceProps extends SMNTCConfig {
  * The implementation dynamically imports them to avoid hard bundling.
  */
 export function SMNTCSurface(props: SMNTCSurfaceProps): any {
-  if (!React) {
-    throw new Error('[SMNTC] SMNTCSurface requires React. Install: npm install react');
-  }
-  if (!Fiber) {
-    throw new Error(
-      '[SMNTC] SMNTCSurface requires @react-three/fiber. Install: npm install @react-three/fiber',
-    );
-  }
-
   const {
     geometry = 'plane',
     surface = DEFAULTS.surface,
@@ -99,7 +76,7 @@ export function SMNTCSurface(props: SMNTCSurfaceProps): any {
 
   const meshRef = React.useRef(null);
   const kernelRef = React.useRef(null) as { current: SMNTCKernel | null };
-  const { camera, gl } = Fiber.useThree();
+  const { camera, gl } = useThree();
 
   const segments = resolveConstants({ fidelity }).segments;
 
@@ -158,7 +135,7 @@ export function SMNTCSurface(props: SMNTCSurfaceProps): any {
   }, [surface, vibe, reactivity, palette, wireframe, intensity, speed, contourLines, angle, grain, glow, chromatic, vignette, blur]);
 
   // Animation loop
-  Fiber.useFrame(() => {
+  useFrame(() => {
     kernelRef.current?.update();
   });
 

@@ -12,7 +12,7 @@ import {
   LAYER_BLEND_MODES,
   listTokens,
 } from '../index';
-import type { SMNTCConfig, ShaderConstants } from '../index';
+import type { SMNTCConfig } from '../index';
 
 // ============================================================================
 // Token Enumeration Tests

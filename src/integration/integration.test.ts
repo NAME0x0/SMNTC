@@ -17,29 +17,34 @@ import {
 // ---------------------------------------------------------------------------
 import {
   resolveConstants,
-  DEFAULTS,
   SURFACES,
   VIBES,
   REACTIVITIES,
   FIDELITIES,
   PALETTES,
   PATTERNS,
-  PATTERN_BLENDS,
-  LAYER_BLEND_MODES,
-  listTokens,
 } from '../index';
-import type { SMNTCConfig, ShaderConstants } from '../index';
+import type { SMNTCConfig } from '../index';
 
 // ---------------------------------------------------------------------------
 // Kernel
 // ---------------------------------------------------------------------------
 import { SMNTCKernel } from '../kernel/SMNTCKernel';
+import { SMNTCMaterial } from '../material/SMNTCMaterial';
 
 // ---------------------------------------------------------------------------
 // Source Abstraction
 // ---------------------------------------------------------------------------
 import { createSource, GeometrySource } from '../source';
 import type { AnySourceConfig } from '../source';
+import { ImageSource } from '../source/ImageSource';
+import {
+  compileOutputTarget,
+  defineOutputTarget,
+  getOutputTarget,
+  listOutputTargets,
+} from '../export';
+import { definePlugin, listPlugins, usePlugin } from '../plugin';
 
 // ---------------------------------------------------------------------------
 // Layer Compositor
@@ -552,6 +557,137 @@ describe('Public API barrel export', () => {
     expect(api.ImageSource).toBeDefined();
     expect(api.SVGSource).toBeDefined();
     expect(api.TextSource).toBeDefined();
+  });
+
+  it('registers output targets directly and through plugins', async () => {
+    defineOutputTarget({
+      name: 'integration-json',
+      compile: (config) => ({
+        target: 'integration-json',
+        code: JSON.stringify(config),
+        mimeType: 'application/json',
+      }),
+    });
+
+    const plugin = definePlugin({
+      name: 'integration-plugin',
+      outputTargets: [{
+        name: 'integration-text',
+        compile: () => ({
+          target: 'integration-text',
+          code: 'ok',
+          mimeType: 'text/plain',
+        }),
+      }],
+    });
+    usePlugin(plugin);
+    usePlugin(plugin);
+
+    expect(getOutputTarget('integration-json')).toBeDefined();
+    expect(listOutputTargets()).toContain('integration-text');
+    expect(listPlugins()).toContain('integration-plugin');
+    await expect(compileOutputTarget('integration-text')).resolves.toMatchObject({
+      target: 'integration-text',
+      code: 'ok',
+    });
+  });
+
+  it('registers shader-backed plugin surfaces that compile into runtime materials', () => {
+    const plugin = definePlugin({
+      name: 'integration-shader-surface-plugin',
+      surfaces: {
+        'integration-ripple-surface': {
+          mode: 42,
+          noiseScale: 1.25,
+          uniforms: {
+            uIntegrationGain: 0.7,
+          },
+          shaderChunk: `
+            return sin(pos.x * uNoiseScale + t) * uAmplitude * uIntensity * uIntegrationGain;
+          `,
+        },
+      },
+    });
+    usePlugin(plugin);
+
+    const kernel = new SMNTCKernel({
+      surface: 'integration-ripple-surface' as any,
+    });
+    const kernelMaterial = kernel.getMaterial();
+
+    expect(kernelMaterial.vertexShader).toContain('smntcCustomSurfaceDisplacement');
+    expect(kernelMaterial.vertexShader).toContain('uIntegrationGain');
+    expect(kernelMaterial.vertexShader).toContain('42.0');
+    expect(kernelMaterial.uniforms.uIntegrationGain.value).toBe(0.7);
+    expect(resolveConstants({ surface: 'integration-ripple-surface' as any }).surfaceMode).toBe(42);
+
+    kernel.configure({ surface: 'topographic' });
+    expect(kernelMaterial.vertexShader).not.toContain('uIntegrationGain');
+    expect(kernelMaterial.uniforms.uIntegrationGain).toBeUndefined();
+
+    kernel.dispose();
+  });
+
+  it('keeps shader-backed plugin surfaces working through SMNTCMaterial and layers', () => {
+    usePlugin(definePlugin({
+      name: 'integration-shader-surface-plugin',
+      surfaces: {
+        'integration-ripple-surface': {
+          mode: 42,
+          noiseScale: 1.25,
+          uniforms: {
+            uIntegrationGain: 0.7,
+          },
+          shaderChunk: 'return sin(pos.x * uNoiseScale + t) * uAmplitude * uIntensity * uIntegrationGain;',
+        },
+      },
+    }));
+
+    const material = new SMNTCMaterial({
+      surface: 'topographic',
+      layers: [{
+        opacity: 1,
+        animation: {
+          surface: 'integration-ripple-surface' as any,
+        },
+      }],
+    });
+
+    expect(material.vertexShader).toContain('smntcCustomSurfaceDisplacement');
+    expect(material.uniforms.uIntegrationGain.value).toBe(0.7);
+
+    material.setLayers([]);
+    expect(material.vertexShader).not.toContain('uIntegrationGain');
+    expect(material.uniforms.uIntegrationGain).toBeUndefined();
+
+    material.dispose();
+  });
+
+  it('builds image sources from predecoded raster data without fetch', async () => {
+    const imageData = {
+      width: 6,
+      height: 6,
+      data: new Uint8ClampedArray(6 * 6 * 4),
+    };
+    for (let y = 1; y < 5; y++) {
+      for (let x = 1; x < 5; x++) {
+        const i = ((y * 6) + x) * 4;
+        imageData.data[i] = 0;
+        imageData.data[i + 1] = 0;
+        imageData.data[i + 2] = 0;
+        imageData.data[i + 3] = 255;
+      }
+    }
+
+    const source = new ImageSource({
+      type: 'image',
+      imageData,
+      threshold: 0.05,
+    });
+
+    const geometry = await source.getGeometry();
+    expect(geometry.getAttribute('position')?.count ?? 0).toBeGreaterThan(0);
+    source.dispose();
   });
 
   it('exports mesh utilities', async () => {
