@@ -163,6 +163,7 @@
     "vitest": "^4.0.18"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "opentype.js": "^1.3.4"
   }
 }

@@ -1,3 +1,4 @@
+import { inject } from '@vercel/analytics';
 import * as THREE from 'three';
 import {
   INDUSTRY_PRESET_META,
@@ -17,6 +18,9 @@ import {
   type Vibe,
 } from 'smntc';
 import './styles.css';
+
+// Initialize Vercel Web Analytics
+inject();
 
 type GeometryKind = 'plane' | 'sphere' | 'torus';
 
