@@ -139,42 +139,45 @@ float voronoi(vec3 p) {
 // ============================================================================
 
 float topographicDisplacement(vec3 pos, float t) {
-  float wave1 = sin(pos.x * uFrequency * 1.0 + t * 0.8) * 0.5;
-  float wave2 = sin(pos.y * uFrequency * 1.3 + t * 0.6) * 0.3;
-  float wave3 = cos(pos.x * uFrequency * 0.7 + pos.y * uFrequency * 0.9 + t * 1.1) * 0.2;
-  return (wave1 + wave2 + wave3) * uAmplitude * uIntensity;
+  float bands = sin((pos.x * 1.35 + pos.y * 0.62) * uContourLines * 0.32 + t * 0.42);
+  float cross = sin((pos.x * -0.45 + pos.y * 1.2) * uContourLines * 0.18 - t * 0.26);
+  float ridged = abs(snoise(pos * uNoiseScale * 0.75 + vec3(0.0, 0.0, t * 0.08)));
+  float terraces = floor((bands * 0.55 + cross * 0.25 + ridged * 0.45 + 1.0) * 7.0) / 7.0 - 0.5;
+  return terraces * uAmplitude * uIntensity * 1.6;
 }
 
 float crystallineDisplacement(vec3 pos, float t) {
-  float v = voronoi(pos * uNoiseScale + vec3(0.0, 0.0, t * uNoiseSpeed));
-  // Quantize for faceted look
-  return floor(v * 8.0) / 8.0 * uAmplitude * uIntensity;
+  vec3 p = pos * uNoiseScale + vec3(0.0, 0.0, t * uNoiseSpeed * 0.25);
+  float cell = voronoi(p);
+  float facet = floor(cell * 10.0) / 10.0;
+  float glint = pow(max(0.0, 1.0 - cell), 4.0) * 0.35;
+  return (facet - 0.32 + glint) * uAmplitude * uIntensity * 1.35;
 }
 
 float fluidDisplacement(vec3 pos, float t) {
-  float n1 = snoise(pos * uNoiseScale + vec3(0.0, 0.0, t * uNoiseSpeed));
-  float n2 = snoise(pos * uNoiseScale * 2.0 + vec3(t * uNoiseSpeed * 0.5));
-  return (n1 * 0.6 + n2 * 0.4) * uAmplitude * uIntensity;
+  float n1 = snoise(pos * uNoiseScale + vec3(t * uNoiseSpeed * 0.15, 0.0, t * uNoiseSpeed));
+  float n2 = snoise((pos + n1 * 0.22) * uNoiseScale * 2.0 + vec3(0.0, t * uNoiseSpeed * 0.35, t * 0.18));
+  float flow = sin((pos.x + n1) * 1.6 + t * 0.55) * 0.12;
+  return (n1 * 0.58 + n2 * 0.3 + flow) * uAmplitude * uIntensity;
 }
 
 float glitchDisplacement(vec3 pos, float t) {
   float base = snoise(pos * uNoiseScale + vec3(0.0, 0.0, t * uNoiseSpeed));
-  // Step-quantize for glitch aesthetic
-  float quantized = floor(base * 4.0 + 0.5) / 4.0;
-  // Random UV-shift bursts
-  float burst = step(0.92, fract(sin(dot(pos.xy + t, vec2(12.9898, 78.233))) * 43758.5453));
-  return (quantized + burst * 0.3) * uAmplitude * uIntensity;
+  float scan = floor((pos.y + t * uNoiseSpeed * 0.35) * 18.0) / 18.0;
+  float quantized = floor((base + scan) * 5.0 + 0.5) / 5.0;
+  float burst = step(0.86, fract(sin(dot(floor(pos.xy * 12.0) + floor(t * 8.0), vec2(12.9898, 78.233))) * 43758.5453));
+  return (quantized + burst * 0.42 - 0.08) * uAmplitude * uIntensity;
 }
 
 // --- Organic: domain-warped simplex (biological membrane) ---
 float organicDisplacement(vec3 pos, float t) {
-  // Domain warping: offset input by noise of itself
-  float warp1 = snoise(pos * uNoiseScale * 0.5 + vec3(t * uNoiseSpeed * 0.3));
-  float warp2 = snoise(pos * uNoiseScale * 0.5 + vec3(0.0, t * uNoiseSpeed * 0.4, 0.0));
-  vec3 warped = pos + vec3(warp1, warp2, 0.0) * 0.5;
+  float warp1 = snoise(pos * uNoiseScale * 0.55 + vec3(t * uNoiseSpeed * 0.18));
+  float warp2 = snoise(pos.yxz * uNoiseScale * 0.65 + vec3(0.0, t * uNoiseSpeed * 0.28, 0.0));
+  float pulse = sin(t * 0.55 + length(pos.xy) * 2.4) * 0.18;
+  vec3 warped = pos + vec3(warp1, warp2, pulse) * 0.42;
   float n = snoise(warped * uNoiseScale + vec3(0.0, 0.0, t * uNoiseSpeed));
-  float n2 = snoise(warped * uNoiseScale * 1.5 + vec3(t * uNoiseSpeed * 0.7));
-  return (n * 0.7 + n2 * 0.3) * uAmplitude * uIntensity;
+  float membrane = sin(length(warped.xy) * 5.0 - t * 0.7) * 0.16;
+  return (n * 0.62 + membrane + pulse * 0.35) * uAmplitude * uIntensity;
 }
 
 // --- Terrain: ridged multi-fractal (mountainous landscape) ---
@@ -184,38 +187,40 @@ float terrainDisplacement(vec3 pos, float t) {
   float freq = 1.0;
   float weight = 1.0;
   for (int i = 0; i < 5; i++) {
-    float n = abs(snoise(pos * uNoiseScale * freq + vec3(0.0, 0.0, t * uNoiseSpeed * 0.2)));
-    n = 1.0 - n; // Ridge
-    n = n * n;    // Sharpen
+    float n = abs(snoise(pos * uNoiseScale * freq + vec3(0.0, 0.0, t * uNoiseSpeed * 0.08)));
+    n = 1.0 - n;
+    n = n * n;
     n *= weight;
     weight = clamp(n * 2.0, 0.0, 1.0);
     total += n * amp;
     freq *= 2.1;
     amp *= 0.5;
   }
-  return total * uAmplitude * uIntensity * 0.5;
+  float slope = smoothstep(0.28, 0.92, total);
+  return (slope - 0.35) * uAmplitude * uIntensity * 1.35;
 }
 
 // --- Plasma: animated FBM with swirling energy ---
 float plasmaDisplacement(vec3 pos, float t) {
-  float n1 = sin(pos.x * uNoiseScale * 1.5 + t * uNoiseSpeed * 2.0);
-  float n2 = sin(pos.y * uNoiseScale * 1.5 + t * uNoiseSpeed * 1.5);
-  float n3 = snoise(pos * uNoiseScale + vec3(t * uNoiseSpeed));
-  float n4 = sin((pos.x + pos.y) * uNoiseScale + t * uNoiseSpeed * 3.0) * 0.5;
-  return (n1 + n2 + n3 + n4) * 0.25 * uAmplitude * uIntensity;
+  float r = length(pos.xy) + 0.0001;
+  float swirl = atan(pos.y, pos.x) + r * 2.8 - t * uNoiseSpeed * 1.4;
+  float arcs = sin(swirl * 3.0) + cos((pos.x - pos.y) * uNoiseScale * 1.8 + t * uNoiseSpeed);
+  float core = snoise(vec3(pos.xy * uNoiseScale * 1.2, t * uNoiseSpeed));
+  float flare = sin(r * 10.0 - t * uNoiseSpeed * 2.2) * 0.22;
+  return (arcs * 0.22 + core * 0.42 + flare) * uAmplitude * uIntensity * 1.2;
 }
 
 // --- Wave: Gerstner wave approximation (ocean waves) ---
 float waveDisplacement(vec3 pos, float t) {
   float wave = 0.0;
-  // Multi-directional waves
-  wave += sin(pos.x * uFrequency * 2.0 + t * 1.5) * 0.4;
-  wave += sin(pos.x * uFrequency * 0.8 - pos.y * uFrequency * 0.5 + t * 1.2) * 0.3;
-  wave += sin(pos.y * uFrequency * 1.5 + t * 0.9) * 0.2;
-  wave += sin((pos.x + pos.y) * uFrequency * 0.6 + t * 2.0) * 0.1;
-  // Add subtle noise for realism
-  wave += snoise(pos * uNoiseScale * 0.5 + vec3(0.0, 0.0, t * uNoiseSpeed * 0.5)) * 0.15;
-  return wave * uAmplitude * uIntensity;
+  vec2 d1 = normalize(vec2(1.0, 0.25));
+  vec2 d2 = normalize(vec2(-0.45, 1.0));
+  vec2 d3 = normalize(vec2(0.7, -0.65));
+  wave += sin(dot(pos.xy, d1) * uFrequency * 3.0 + t * 1.3) * 0.42;
+  wave += sin(dot(pos.xy, d2) * uFrequency * 2.1 - t * 0.92) * 0.28;
+  wave += sin(dot(pos.xy, d3) * uFrequency * 4.4 + t * 1.75) * 0.16;
+  wave += snoise(pos * uNoiseScale * 0.55 + vec3(0.0, 0.0, t * uNoiseSpeed * 0.35)) * 0.1;
+  return wave * uAmplitude * uIntensity * 1.15;
 }
 
 // __SMNTC_CUSTOM_SURFACE_CHUNK__

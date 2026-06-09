@@ -1,96 +1,90 @@
-// ============================================================================
-// SMNTC — Pattern Presets
-// A curated library of ready-to-use pattern configurations for SMNTC v2.
-// ============================================================================
-
-export interface PatternConfig {
-  type: 'grid' | 'hexagon' | 'dots' | 'voronoi' | 'waves' | 'concentric' | 'noise' | 'custom';
-  scale?: number;
-  lineWidth?: number;
-  radius?: number;
-  animate?: boolean;
-  opacity?: number;
-  blend?: 'normal' | 'add' | 'multiply' | 'screen' | 'overlay';
-}
+import type { PatternConfig } from '../semantic/tokens';
 
 /**
- * Curated pattern presets for the SMNTC engine.
+ * Curated pattern presets that map directly to the shader-backed
+ * `PatternConfig` contract.
  */
-export const PATTERN_PRESETS: Record<string, PatternConfig> = {
-  /** Technical blueprint-style grid */
+export const PATTERN_PRESETS = {
+  /** Technical blueprint grid for product and SaaS surfaces. */
   'blueprint-grid': {
     type: 'grid',
-    scale: 10.0,
-    lineWidth: 0.5,
-    opacity: 0.3,
-    blend: 'screen'
+    scale: 11,
+    weight: 0.16,
+    opacity: 0.24,
+    blend: 'screen',
   },
 
-  /** High-tech hexagonal honeycomb */
-  'honeycomb': {
+  /** High-tech hexagonal honeycomb with visible cell boundaries. */
+  honeycomb: {
     type: 'hexagon',
-    scale: 5.0,
-    lineWidth: 0.8,
-    opacity: 0.4,
-    blend: 'add'
+    scale: 5.5,
+    weight: 0.42,
+    opacity: 0.34,
+    blend: 'add',
   },
 
-  /** Retro dot-matrix display */
+  /** Retro dot matrix for display, logo, and gaming effects. */
   'dot-matrix': {
     type: 'dots',
-    scale: 20.0,
-    radius: 0.3,
-    opacity: 0.6,
-    blend: 'multiply'
+    scale: 22,
+    weight: 0.34,
+    opacity: 0.42,
+    blend: 'screen',
   },
 
-  /** Biological cell-like structure */
+  /** Biological cell topology for wellness and organic scenes. */
   'organic-cells': {
     type: 'voronoi',
-    scale: 3.0,
-    lineWidth: 1.0,
-    opacity: 0.25,
-    blend: 'overlay'
+    scale: 4.2,
+    weight: 0.36,
+    opacity: 0.22,
+    blend: 'screen',
   },
 
-  /** Scanning CRT-style horizontal waves */
+  /** Animated scanning waves for cinematic and editorial scenes. */
   'scan-lines': {
     type: 'waves',
-    scale: 50.0,
+    scale: 28,
+    weight: 0.18,
     animate: true,
-    opacity: 0.15,
-    blend: 'normal'
+    opacity: 0.18,
+    blend: 'normal',
   },
 
-  /** Radar or sonar style concentric circles */
-  'sonar': {
+  /** Radar or sonar style concentric rings. */
+  sonar: {
     type: 'concentric',
-    scale: 15.0,
-    opacity: 0.4,
-    blend: 'screen'
+    scale: 12,
+    weight: 0.22,
+    animate: true,
+    opacity: 0.32,
+    blend: 'screen',
   },
 
-  /** Fine digital grain / static */
+  /** Fine digital grain for glitch, plasma, and heat-map surfaces. */
   'digital-noise': {
     type: 'noise',
-    scale: 100.0,
-    opacity: 0.1,
-    blend: 'overlay'
+    scale: 42,
+    weight: 0.62,
+    opacity: 0.14,
+    blend: 'screen',
   },
 
-  /** Heavy industrial wireframe */
+  /** Heavy viewport grid for technical wireframes. */
   'tech-wireframe': {
     type: 'grid',
-    scale: 2.0,
-    lineWidth: 2.0,
-    opacity: 0.8,
-    blend: 'add'
-  }
-};
+    scale: 3.2,
+    weight: 0.72,
+    opacity: 0.58,
+    blend: 'add',
+  },
+} satisfies Record<string, PatternConfig>;
+
+export type PatternPresetName = keyof typeof PATTERN_PRESETS;
 
 /**
- * Returns a pattern configuration by its preset name.
+ * Returns a copy of a pattern configuration by preset name.
  */
-export function getPatternPreset(name: keyof typeof PATTERN_PRESETS): PatternConfig {
-  return PATTERN_PRESETS[name] || PATTERN_PRESETS['blueprint-grid'];
+export function getPatternPreset(name: PatternPresetName): PatternConfig {
+  return { ...(PATTERN_PRESETS[name] ?? PATTERN_PRESETS['blueprint-grid']) };
 }

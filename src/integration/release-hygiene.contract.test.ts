@@ -80,6 +80,13 @@ describe('release hygiene contract', () => {
     expect(readme).toContain('[`smntc.schema.json`](smntc.schema.json)');
   });
 
+  it('ships formal docs with package metadata', () => {
+    const packageJson = loadJson<PackageJson>('../../package.json');
+    const files = packageJson.files ?? [];
+
+    expect(files).toContain('docs');
+  });
+
   it('keeps vanilla template dependency aligned to current package version', () => {
     const packageJson = loadJson<PackageJson>('../../package.json');
     const templatePackage = loadJson<{ dependencies?: Record<string, string> }>('../../templates/vanilla/package.json');
@@ -121,9 +128,18 @@ describe('release hygiene contract', () => {
   it('keeps runtime policy aligned to Node 20+ tooling and CI matrix', () => {
     const packageJson = loadJson<PackageJson>('../../package.json');
     const ciWorkflow = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    const releaseWorkflow = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+    const scripts = packageJson.scripts ?? {};
 
     expect(packageJson.engines?.node).toBe('>=20');
     expect(ciWorkflow).toContain('node-version: [20, 22]');
     expect(ciWorkflow).not.toContain('node-version: [18');
+    expect(scripts['pack:dry-run']).toBe('npm pack --dry-run');
+    expect(scripts['release:dry-run']).toContain('npm run pack:dry-run');
+    expect(scripts.prepublishOnly).toBe('npm run release:dry-run');
+    expect(ciWorkflow).toContain('npm run pack:dry-run');
+    expect(ciWorkflow).toContain('npm run test:e2e');
+    expect(releaseWorkflow).toContain('npm run pack:dry-run');
+    expect(releaseWorkflow).toContain('npm run test:e2e');
   });
 });

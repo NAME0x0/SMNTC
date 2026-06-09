@@ -32,6 +32,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Lint
+        run: npm run lint
+
       - name: Contract drift checks
         run: npm run test:contracts
 
@@ -51,6 +54,22 @@ jobs:
 
       - name: Bundle size budget
         run: npm run size
+
+      - name: Demo static build
+        if: matrix.node-version == 22
+        run: npm run demo:build
+
+      - name: Install Playwright Chromium
+        if: matrix.node-version == 22
+        run: npx playwright install --with-deps chromium
+
+      - name: Visual smoke tests
+        if: matrix.node-version == 22
+        run: npm run test:e2e
+
+      - name: Package publish dry-run
+        if: matrix.node-version == 22
+        run: npm run pack:dry-run
 
       - name: Performance budget gate
         if: matrix.node-version == 22

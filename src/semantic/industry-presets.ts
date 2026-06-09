@@ -1,141 +1,207 @@
-// ============================================================================
-// SMNTC — Industry Presets
-// Curated configurations optimized for specific professional verticals.
-// ============================================================================
-
 import type { SMNTCConfigV2 } from './tokens';
+import { getPatternPreset } from '../pattern/presets';
 
-/**
- * Professional industry presets for SMNTC v2.0.
- */
-export const INDUSTRY_PRESETS: Record<string, SMNTCConfigV2> = {
-  /**
-   * SaaS / B2B: Clean, professional, minimal.
-   * Focuses on stability and technical precision.
-   */
+export interface IndustryPresetMeta {
+  name: string;
+  label: string;
+  intent: string;
+}
+
+export const INDUSTRY_PRESET_META = [
+  {
+    name: 'saas-professional',
+    label: 'SaaS Console',
+    intent: 'Quiet technical grid with stable motion for dashboards and B2B product pages.',
+  },
+  {
+    name: 'gaming-immersive',
+    label: 'Game Launch',
+    intent: 'High-energy plasma, neon color separation, and fast motion for entertainment campaigns.',
+  },
+  {
+    name: 'luxury-elegant',
+    label: 'Luxury Object',
+    intent: 'Faceted gold surface with restrained glow for premium fashion and product films.',
+  },
+  {
+    name: 'wellness-organic',
+    label: 'Wellness Flow',
+    intent: 'Soft organic motion, arctic light, and cellular overlays for care and wellness brands.',
+  },
+  {
+    name: 'fintech-secure',
+    label: 'Fintech Signal',
+    intent: 'Controlled wave motion and sonar rings for trust, monitoring, and financial products.',
+  },
+  {
+    name: 'creative-dynamic',
+    label: 'Creative Studio',
+    intent: 'Animated organic displacement with vapor color for expressive agency work.',
+  },
+  {
+    name: 'climate-terrain',
+    label: 'Climate Terrain',
+    intent: 'Ridged topography with infrared accents for geospatial and simulation demos.',
+  },
+  {
+    name: 'ai-dataflow',
+    label: 'AI Dataflow',
+    intent: 'Aurora plasma and animated scan patterns for AI infrastructure narratives.',
+  },
+] as const satisfies readonly IndustryPresetMeta[];
+
+export type IndustryPresetName = (typeof INDUSTRY_PRESET_META)[number]['name'];
+
+export const INDUSTRY_PRESETS = {
   'saas-professional': {
     surface: 'topographic',
     vibe: 'stable',
+    reactivity: 'magnetic',
+    fidelity: 'medium',
     palette: 'monochrome',
-    intensity: 0.6,
-    speed: 0.8,
-    pattern: {
-      type: 'grid',
-      scale: 5.0,
-      opacity: 0.2,
-      blend: 'screen'
-    },
-    glow: 0.2,
-    vignette: 0.1
+    wireframe: true,
+    intensity: 0.55,
+    speed: 0.55,
+    contourLines: 22,
+    pattern: getPatternPreset('blueprint-grid'),
+    glow: 0.18,
+    vignette: 0.18,
   },
 
-  /**
-   * Gaming / Entertainment: High energy, vibrant, immersive.
-   * Leverages neon colors and chaotic motion.
-   */
   'gaming-immersive': {
     surface: 'plasma',
-    vibe: 'chaotic',
+    vibe: 'storm',
+    reactivity: 'shockwave',
+    fidelity: 'high',
     palette: 'neon',
-    intensity: 1.2,
-    speed: 1.5,
-    pattern: {
-      type: 'noise',
-      scale: 100.0,
-      opacity: 0.15,
-      blend: 'screen'
-    },
-    glow: 1.2,
-    chromatic: 0.3,
-    grain: 0.05
+    wireframe: false,
+    intensity: 1.35,
+    speed: 1.65,
+    pattern: getPatternPreset('digital-noise'),
+    glow: 1.35,
+    chromatic: 0.34,
+    grain: 0.08,
+    layers: [
+      {
+        opacity: 0.42,
+        blend: 'screen',
+        animation: {
+          palette: 'infrared',
+          pattern: getPatternPreset('dot-matrix'),
+        },
+      },
+    ],
   },
 
-  /**
-   * Luxury / Fashion: Elegant, slow, sophisticated.
-   * Emphasizes faceted beauty and slow breathing.
-   */
   'luxury-elegant': {
     surface: 'crystalline',
     vibe: 'breathing',
+    reactivity: 'static',
+    fidelity: 'high',
     palette: 'gold',
-    intensity: 0.8,
-    speed: 0.4,
-    pattern: {
-      type: 'hexagon',
-      scale: 2.0,
-      opacity: 0.1,
-      blend: 'add'
-    },
-    glow: 0.6,
-    vignette: 0.4,
-    blur: 0.2
+    wireframe: false,
+    intensity: 0.72,
+    speed: 0.34,
+    angle: 18,
+    pattern: getPatternPreset('honeycomb'),
+    glow: 0.48,
+    vignette: 0.42,
+    blur: 0.12,
   },
 
-  /**
-   * Healthcare / Wellness: Calming, organic, natural.
-   * Soft, fluid movements with arctic palettes.
-   */
   'wellness-organic': {
-    surface: 'fluid',
+    surface: 'organic',
     vibe: 'calm',
+    reactivity: 'magnetic',
+    fidelity: 'medium',
     palette: 'arctic',
-    intensity: 0.7,
-    speed: 0.6,
-    pattern: {
-      type: 'voronoi',
-      scale: 3.0,
-      opacity: 0.1,
-      blend: 'screen'
-    },
-    blur: 0.3,
-    vignette: 0.2
+    wireframe: false,
+    intensity: 0.68,
+    speed: 0.48,
+    pattern: getPatternPreset('organic-cells'),
+    glow: 0.24,
+    blur: 0.18,
+    vignette: 0.22,
   },
 
-  /**
-   * Fintech / Banking: Trustworthy, stable, clean.
-   * Cinematic sweeps with deep navy palettes.
-   */
   'fintech-secure': {
     surface: 'wave',
     vibe: 'cinematic',
+    reactivity: 'repel',
+    fidelity: 'medium',
     palette: 'midnight',
-    intensity: 0.9,
-    speed: 0.5,
-    pattern: {
-      type: 'concentric',
-      scale: 10.0,
-      opacity: 0.2,
-      blend: 'screen'
-    },
-    glow: 0.4,
-    vignette: 0.3
+    wireframe: true,
+    intensity: 0.84,
+    speed: 0.42,
+    contourLines: 28,
+    pattern: getPatternPreset('sonar'),
+    glow: 0.42,
+    vignette: 0.34,
   },
 
-  /**
-   * Creative Agency: Bold, dynamic, artistic.
-   * High-contrast vaporwave look with agitated motion.
-   */
   'creative-dynamic': {
-    surface: 'organic',
+    surface: 'fluid',
     vibe: 'agitated',
+    reactivity: 'shockwave',
+    fidelity: 'high',
     palette: 'vapor',
-    intensity: 1.1,
-    speed: 1.2,
-    pattern: {
-      type: 'dots',
-      scale: 15.0,
-      opacity: 0.3,
-      blend: 'multiply'
-    },
-    chromatic: 0.2,
-    glow: 0.8,
-    grain: 0.08
-  }
-};
+    wireframe: false,
+    intensity: 1.05,
+    speed: 1.18,
+    angle: 28,
+    pattern: getPatternPreset('scan-lines'),
+    chromatic: 0.18,
+    glow: 0.74,
+    grain: 0.06,
+  },
 
-/**
- * Returns an industry preset by name.
- */
-export function getIndustryPreset(name: keyof typeof INDUSTRY_PRESETS): SMNTCConfigV2 {
-  return INDUSTRY_PRESETS[name] || INDUSTRY_PRESETS['saas-professional'];
+  'climate-terrain': {
+    surface: 'terrain',
+    vibe: 'drift',
+    reactivity: 'static',
+    fidelity: 'high',
+    palette: 'infrared',
+    wireframe: true,
+    intensity: 0.95,
+    speed: 0.38,
+    contourLines: 34,
+    pattern: getPatternPreset('tech-wireframe'),
+    glow: 0.36,
+    vignette: 0.3,
+  },
+
+  'ai-dataflow': {
+    surface: 'plasma',
+    vibe: 'pulse',
+    reactivity: 'magnetic',
+    fidelity: 'medium',
+    palette: 'aurora',
+    wireframe: false,
+    intensity: 1.0,
+    speed: 0.92,
+    angle: 42,
+    pattern: getPatternPreset('scan-lines'),
+    glow: 0.86,
+    chromatic: 0.16,
+    grain: 0.04,
+    layers: [
+      {
+        opacity: 0.28,
+        blend: 'screen',
+        animation: {
+          surface: 'wave',
+          palette: 'ocean',
+          pattern: getPatternPreset('blueprint-grid'),
+        },
+      },
+    ],
+  },
+} satisfies Record<IndustryPresetName, SMNTCConfigV2>;
+
+export function getIndustryPreset(name: IndustryPresetName): SMNTCConfigV2 {
+  return { ...(INDUSTRY_PRESETS[name] ?? INDUSTRY_PRESETS['saas-professional']) };
+}
+
+export function getIndustryPresetMeta(name: IndustryPresetName): IndustryPresetMeta {
+  return INDUSTRY_PRESET_META.find((preset) => preset.name === name) ?? INDUSTRY_PRESET_META[0];
 }

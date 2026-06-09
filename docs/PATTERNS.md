@@ -21,12 +21,12 @@ Every pattern is defined by a `type` and a set of semantic parameters.
 
 | Token | Visual Style | Primary Parameters |
 |-------|--------------|--------------------|
-| `grid` | Square blueprint lines | `scale`, `lineWidth`, `rotation` |
-| `hexagon` | High-tech honeycomb | `scale`, `lineWidth` |
-| `dots` | Digital dot-matrix | `scale`, `radius` |
-| `voronoi` | Organic/Biological cells | `scale`, `lineWidth` |
-| `waves` | CRT scan lines / ripples | `scale`, `amplitude`, `animate` |
-| `concentric`| Radar / Sonar circles | `scale`, `center` |
+| `grid` | Square blueprint lines | `scale`, `weight`, `rotation` |
+| `hexagon` | High-tech honeycomb | `scale`, `weight` |
+| `dots` | Digital dot-matrix | `scale`, `weight` |
+| `voronoi` | Organic/Biological cells | `scale`, `weight` |
+| `waves` | CRT scan lines / ripples | `scale`, `weight`, `animate` |
+| `concentric`| Radar / Sonar circles | `scale`, `weight`, `animate` |
 | `noise` | Digital grain / static | `scale` |
 | `custom` | User-provided texture | `map`, `repeat` |
 
@@ -63,13 +63,14 @@ The `pattern` block in your config supports the following properties:
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `type` | `string` | `grid` | The pattern token type. |
-| `scale` | `number` | `1.0` | Spatial frequency (higher = smaller pattern). |
-| `lineWidth`| `number` | `1.0` | Thickness of lines/edges. |
-| `radius` | `number` | `0.5` | Size of dots (dots mode only). |
-| `opacity` | `number` | `1.0` | Global visibility of the pattern. |
-| `blend` | `string` | `normal` | `normal`, `add`, `multiply`, `screen`, `overlay`. |
-| `animate` | `boolean`| `true` | Whether the pattern scrolls/rotates over time. |
+| `type` | `string` | `none` | The pattern token type. |
+| `scale` | `number` | `8` | Spatial frequency (higher = smaller pattern). |
+| `weight` | `number` | `0.2` | Thickness, edge strength, or dot radius depending on pattern type. |
+| `opacity` | `number` | `0.45` | Global visibility of the pattern. |
+| `blend` | `string` | `normal` | `normal`, `add`, `multiply`, `screen`. |
+| `animate` | `boolean`| `false` | Whether the pattern scrolls or evolves over time. |
+| `rotation` | `number` | `0` | Pattern rotation in degrees. |
+| `repeat` | `number \| [number, number]` | `1` | Custom texture repeat for `type: "custom"`. |
 
 ---
 
@@ -85,7 +86,9 @@ Patterns can be used within the `layers` system to create multi-surface effects.
       "opacity": 0.8
     },
     {
-      "pattern": { "type": "dots", "scale": 20, "blend": "add" },
+      "animation": {
+        "pattern": { "type": "dots", "scale": 20, "blend": "add" }
+      },
       "opacity": 0.4
     }
   ]

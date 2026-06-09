@@ -94,6 +94,10 @@ export * from './mesh';
 // Layer Composition
 export * from './layer';
 
+// Curated Presets
+export * from './semantic/industry-presets';
+export * from './pattern/presets';
+
 // Export Targets
 export * from './export';
 

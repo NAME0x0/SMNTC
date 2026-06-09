@@ -330,20 +330,24 @@ const kernel = useSMNTC({ surface: 'fluid', vibe: 'calm' });
 
 ## Plugins & Presets
 
-Extend SMNTC at runtime by registering new token definitions or presets.
+Extend SMNTC at runtime by registering new token definitions, shader-backed surfaces, presets, or output targets. See [docs/PLUGINS.md](docs/PLUGINS.md) for the full plugin contract.
 
 ```typescript
-import { defineSurface, definePreset, applyPreset } from 'smntc';
+import { definePlugin, usePlugin } from 'smntc';
 
-defineSurface('aurora', { mode: 4, noiseScale: 1.8 });
-
-const corporate = definePreset({
-  name: 'corporate',
-  defaults: { surface: 'topographic', vibe: 'stable', palette: 'monochrome' },
-  allowedSurfaces: ['topographic', 'fluid'],
+const ripplePlugin = definePlugin({
+  name: 'ripple-surfaces',
+  surfaces: {
+    ripple: {
+      mode: 40,
+      noiseScale: 1.4,
+      uniforms: { uRippleGain: 0.85 },
+      shaderChunk: 'return sin(length(pos.xy) * 10.0 - t * 2.0) * uAmplitude * uIntensity * uRippleGain;',
+    },
+  },
 });
 
-const config = applyPreset(corporate, { vibe: 'calm' });
+usePlugin(ripplePlugin);
 ```
 
 ---

@@ -24,10 +24,7 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(0, 180, 216, 0.14), transparent 30%),
-    radial-gradient(circle at 80% 30%, rgba(255, 107, 53, 0.1), transparent 24%),
-    #07080b;
+  background: linear-gradient(135deg, #05070a 0%, #0b1015 52%, #06070a 100%);
 }
 
 #scene {
@@ -43,13 +40,13 @@ body {
   top: 16px;
   right: 16px;
   bottom: 16px;
-  width: min(380px, calc(100vw - 32px));
+  width: min(420px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 18px;
   overflow: auto;
-  background: rgba(9, 11, 16, 0.78);
+  background: rgba(8, 10, 14, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
@@ -111,6 +108,10 @@ h2 {
   gap: 6px;
 }
 
+.preset-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 button {
   min-height: 34px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -121,6 +122,7 @@ button {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  text-align: center;
 }
 
 button:hover,
@@ -180,7 +182,7 @@ input[type="range"] {
 }
 
 pre {
-  min-height: 186px;
+  min-height: 210px;
   margin: 0;
   padding: 14px;
   overflow: auto;
@@ -206,7 +208,11 @@ pre {
   }
 
   .segmented {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   button {

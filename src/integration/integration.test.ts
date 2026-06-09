@@ -70,7 +70,13 @@ import type { CssTargetResult } from '../export/css-target';
 // ---------------------------------------------------------------------------
 // Industry Presets
 // ---------------------------------------------------------------------------
-import { INDUSTRY_PRESETS, getIndustryPreset } from '../semantic/industry-presets';
+import {
+  INDUSTRY_PRESET_META,
+  INDUSTRY_PRESETS,
+  PATTERN_PRESETS,
+  getIndustryPreset,
+  getPatternPreset,
+} from '../index';
 
 // ============================================================================
 // 1. Semantic Token Resolution — Full Matrix
@@ -406,13 +412,22 @@ describe('CSS target export — end-to-end', () => {
 
 describe('Industry presets validation', () => {
   const presetNames = Object.keys(INDUSTRY_PRESETS);
+  const typedPresetNames = presetNames as Array<keyof typeof INDUSTRY_PRESETS>;
 
   it('provides at least 6 presets', () => {
     expect(presetNames.length).toBeGreaterThanOrEqual(6);
   });
 
+  it('keeps preset metadata in parity with preset configs', () => {
+    expect(INDUSTRY_PRESET_META.map((preset) => preset.name).sort()).toEqual([...presetNames].sort());
+    for (const meta of INDUSTRY_PRESET_META) {
+      expect(meta.label.length).toBeGreaterThan(3);
+      expect(meta.intent.length).toBeGreaterThan(20);
+    }
+  });
+
   it('every preset resolves to valid ShaderConstants', () => {
-    for (const name of presetNames) {
+    for (const name of typedPresetNames) {
       const preset = INDUSTRY_PRESETS[name];
       expect(() => resolveConstants(preset)).not.toThrow();
       const constants = resolveConstants(preset);
@@ -421,8 +436,18 @@ describe('Industry presets validation', () => {
     }
   });
 
+  it('every preset pattern resolves through the runtime pattern contract', () => {
+    for (const name of typedPresetNames) {
+      const preset = INDUSTRY_PRESETS[name];
+      if (!preset.pattern) continue;
+      const constants = resolveConstants({ pattern: preset.pattern });
+      expect(constants.patternType).toBeGreaterThan(0);
+      expect(constants.patternWeight).toBeGreaterThanOrEqual(0.01);
+    }
+  });
+
   it('every preset compiles to valid CSS', () => {
-    for (const name of presetNames) {
+    for (const name of typedPresetNames) {
       const preset = INDUSTRY_PRESETS[name];
       const result = compileCssTarget(preset);
       expect(result.cssText.length).toBeGreaterThan(100);
@@ -440,6 +465,18 @@ describe('Industry presets validation', () => {
     const fallback = getIndustryPreset('nonexistent' as any);
     expect(fallback).toBeDefined();
     expect(fallback.surface).toBeDefined();
+  });
+});
+
+describe('Pattern preset validation', () => {
+  it('exports pattern presets that map to shader-supported fields', () => {
+    for (const [name, preset] of Object.entries(PATTERN_PRESETS)) {
+      expect(preset.type).not.toBe('none');
+      expect('lineWidth' in preset).toBe(false);
+      expect('radius' in preset).toBe(false);
+      expect(() => resolveConstants({ pattern: preset })).not.toThrow();
+      expect(getPatternPreset(name as keyof typeof PATTERN_PRESETS)).toEqual(preset);
+    }
   });
 });
 
@@ -548,6 +585,9 @@ describe('Public API barrel export', () => {
     expect(api.SpringBank).toBeDefined();
     expect(api.AutoScaler).toBeDefined();
     expect(api.InputProxy).toBeDefined();
+    expect(api.INDUSTRY_PRESETS).toBeDefined();
+    expect(api.INDUSTRY_PRESET_META).toBeDefined();
+    expect(api.PATTERN_PRESETS).toBeDefined();
   });
 
   it('exports source abstractions', async () => {

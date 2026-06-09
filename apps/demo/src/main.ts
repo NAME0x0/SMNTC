@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import {
+  INDUSTRY_PRESET_META,
   PALETTES,
   SURFACES,
   VIBES,
   SMNTCKernel,
-  getPreset,
   defineOutputTarget,
+  getIndustryPreset,
   listOutputTargets,
   type Fidelity,
+  type IndustryPresetName,
   type Palette,
+  type PatternConfig,
   type SMNTCConfig,
   type Surface,
   type Vibe,
@@ -16,6 +19,26 @@ import {
 import './styles.css';
 
 type GeometryKind = 'plane' | 'sphere' | 'torus';
+
+type DemoState = Required<Pick<
+  SMNTCConfig,
+  | 'surface'
+  | 'vibe'
+  | 'palette'
+  | 'fidelity'
+  | 'wireframe'
+  | 'reactivity'
+  | 'intensity'
+  | 'speed'
+  | 'glow'
+  | 'grain'
+  | 'chromatic'
+  | 'vignette'
+>> & {
+  geometry: GeometryKind;
+  preset: IndustryPresetName;
+  pattern?: PatternConfig;
+};
 
 const paletteHex: Record<Palette, [string, string]> = {
   monochrome: ['#e0e0e0', '#ffffff'],
@@ -33,21 +56,21 @@ const paletteHex: Record<Palette, [string, string]> = {
   midnight: ['#c0c0c8', '#4a6fa5'],
 };
 
-const state: Required<Pick<
-  SMNTCConfig,
-  'surface' | 'vibe' | 'palette' | 'fidelity' | 'wireframe' | 'reactivity' | 'intensity' | 'speed' | 'glow' | 'grain'
->> & { geometry: GeometryKind } = {
-  surface: 'fluid',
-  vibe: 'calm',
-  palette: 'arctic',
-  fidelity: 'medium',
-  wireframe: true,
-  reactivity: 'magnetic',
-  intensity: 1,
-  speed: 1,
-  glow: 0.4,
-  grain: 0.08,
-  geometry: 'plane',
+const presetGeometry: Record<IndustryPresetName, GeometryKind> = {
+  'saas-professional': 'plane',
+  'gaming-immersive': 'torus',
+  'luxury-elegant': 'sphere',
+  'wellness-organic': 'sphere',
+  'fintech-secure': 'plane',
+  'creative-dynamic': 'torus',
+  'climate-terrain': 'plane',
+  'ai-dataflow': 'torus',
+};
+
+const defaultPreset: IndustryPresetName = 'ai-dataflow';
+const state: DemoState = {
+  ...stateFromPreset(defaultPreset),
+  geometry: presetGeometry[defaultPreset],
 };
 
 defineOutputTarget({
@@ -86,15 +109,7 @@ let mesh = new THREE.Mesh(createGeometry(state.geometry, state.fidelity));
 group.add(mesh);
 
 const kernel = new SMNTCKernel({
-  ...state,
-  pattern: {
-    type: 'hexagon',
-    scale: 8,
-    weight: 0.16,
-    opacity: 0.24,
-    blend: 'screen',
-    animate: true,
-  },
+  ...kernelConfigFromState(),
   camera,
   domElement: canvas,
 });
@@ -104,18 +119,17 @@ kernel.start();
 const fpsOutput = document.querySelector<HTMLOutputElement>('#fps');
 const configPreview = document.querySelector<HTMLPreElement>('#configPreview');
 
+mountPresetControls();
 mountButtons('surfaceControls', [...SURFACES] as Surface[], state.surface, (value) => {
   state.surface = value;
   kernel.setSurface(value);
   renderConfig();
 });
-
 mountButtons('vibeControls', [...VIBES] as Vibe[], state.vibe, (value) => {
   state.vibe = value;
   kernel.setVibe(value);
   renderConfig();
 });
-
 mountPaletteControls();
 mountGeometryControls();
 mountRange('intensity', (value) => {
@@ -134,7 +148,16 @@ mountRange('grain', (value) => {
   state.grain = value;
   kernel.setGrain(value);
 });
+mountRange('chromatic', (value) => {
+  state.chromatic = value;
+  kernel.setChromatic(value);
+});
+mountRange('vignette', (value) => {
+  state.vignette = value;
+  kernel.setVignette(value);
+});
 
+syncControls();
 renderConfig();
 resize();
 
@@ -164,6 +187,52 @@ function animate(now: number): void {
 requestAnimationFrame(animate);
 window.addEventListener('resize', resize, { passive: true });
 
+function stateFromPreset(presetName: IndustryPresetName): Omit<DemoState, 'geometry'> {
+  const preset = getIndustryPreset(presetName);
+  return {
+    preset: presetName,
+    surface: preset.surface ?? 'topographic',
+    vibe: preset.vibe ?? 'calm',
+    palette: preset.palette ?? 'monochrome',
+    fidelity: preset.fidelity ?? 'medium',
+    wireframe: preset.wireframe ?? true,
+    reactivity: preset.reactivity ?? 'static',
+    intensity: preset.intensity ?? 1,
+    speed: preset.speed ?? 1,
+    glow: preset.glow ?? 0,
+    grain: preset.grain ?? 0,
+    chromatic: preset.chromatic ?? 0,
+    vignette: preset.vignette ?? 0,
+    pattern: preset.pattern,
+  };
+}
+
+function kernelConfigFromState(): SMNTCConfig {
+  return {
+    surface: state.surface,
+    vibe: state.vibe,
+    palette: state.palette,
+    fidelity: state.fidelity,
+    wireframe: state.wireframe,
+    reactivity: state.reactivity,
+    intensity: state.intensity,
+    speed: state.speed,
+    glow: state.glow,
+    grain: state.grain,
+    chromatic: state.chromatic,
+    vignette: state.vignette,
+    pattern: state.pattern,
+  };
+}
+
+function applyPreset(presetName: IndustryPresetName): void {
+  Object.assign(state, stateFromPreset(presetName));
+  replaceGeometry(presetGeometry[presetName], false);
+  kernel.configure(kernelConfigFromState());
+  syncControls();
+  renderConfig();
+}
+
 function createGeometry(kind: GeometryKind, fidelity: Fidelity): THREE.BufferGeometry {
   const segments = fidelity === 'ultra' ? 256 : fidelity === 'high' ? 192 : fidelity === 'medium' ? 128 : 64;
   if (kind === 'sphere') {
@@ -175,14 +244,16 @@ function createGeometry(kind: GeometryKind, fidelity: Fidelity): THREE.BufferGeo
   return new THREE.PlaneGeometry(3.4, 3.4, segments, segments);
 }
 
-function replaceGeometry(kind: GeometryKind): void {
+function replaceGeometry(kind: GeometryKind, shouldRenderConfig = true): void {
   state.geometry = kind;
   const nextGeometry = createGeometry(kind, state.fidelity);
   const oldGeometry = mesh.geometry;
   mesh.geometry = nextGeometry;
   oldGeometry.dispose();
   kernel.refreshGeometry(nextGeometry);
-  renderConfig();
+  if (shouldRenderConfig) {
+    renderConfig();
+  }
 }
 
 function resize(): void {
@@ -191,6 +262,21 @@ function resize(): void {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+}
+
+function mountPresetControls(): void {
+  const root = document.getElementById('presetControls');
+  if (!root) return;
+
+  root.replaceChildren(...INDUSTRY_PRESET_META.map((preset) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = preset.label;
+    button.dataset.value = preset.name;
+    button.title = preset.intent;
+    button.addEventListener('click', () => applyPreset(preset.name));
+    return button;
+  }));
 }
 
 function mountButtons<T extends string>(
@@ -209,8 +295,7 @@ function mountButtons<T extends string>(
     button.dataset.value = value;
     button.className = value === selected ? 'is-active' : '';
     button.addEventListener('click', () => {
-      root.querySelectorAll('button').forEach((node) => node.classList.remove('is-active'));
-      button.classList.add('is-active');
+      setActiveButton(root, value);
       onChange(value);
     });
     return button;
@@ -226,13 +311,13 @@ function mountPaletteControls(): void {
     const [primary, accent] = paletteHex[palette];
     button.type = 'button';
     button.className = palette === state.palette ? 'swatch is-active' : 'swatch';
+    button.dataset.value = palette;
     button.style.setProperty('--swatch-a', primary);
     button.style.setProperty('--swatch-b', accent);
     button.setAttribute('aria-label', palette);
     button.title = palette;
     button.addEventListener('click', () => {
-      root.querySelectorAll('button').forEach((node) => node.classList.remove('is-active'));
-      button.classList.add('is-active');
+      setActiveButton(root, palette);
       state.palette = palette;
       kernel.setPalette(palette);
       renderConfig();
@@ -243,18 +328,14 @@ function mountPaletteControls(): void {
 
 function mountGeometryControls(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-geometry]').forEach((button) => {
-    if (button.dataset.geometry === state.geometry) {
-      button.classList.add('is-active');
-    }
     button.addEventListener('click', () => {
-      document.querySelectorAll<HTMLButtonElement>('[data-geometry]').forEach((node) => node.classList.remove('is-active'));
-      button.classList.add('is-active');
+      setActiveGeometry(button.dataset.geometry as GeometryKind);
       replaceGeometry(button.dataset.geometry as GeometryKind);
     });
   });
 }
 
-function mountRange(id: string, onChange: (value: number) => void): void {
+function mountRange(id: keyof DemoState & string, onChange: (value: number) => void): void {
   const input = document.getElementById(id) as HTMLInputElement | null;
   input?.addEventListener('input', () => {
     const value = Number(input.value);
@@ -265,23 +346,51 @@ function mountRange(id: string, onChange: (value: number) => void): void {
   });
 }
 
+function syncControls(): void {
+  setActiveButton(document.getElementById('presetControls'), state.preset);
+  setActiveButton(document.getElementById('surfaceControls'), state.surface);
+  setActiveButton(document.getElementById('vibeControls'), state.vibe);
+  setActiveButton(document.getElementById('paletteControls'), state.palette);
+  setActiveGeometry(state.geometry);
+  syncRange('intensity', state.intensity);
+  syncRange('speed', state.speed);
+  syncRange('glow', state.glow);
+  syncRange('grain', state.grain);
+  syncRange('chromatic', state.chromatic);
+  syncRange('vignette', state.vignette);
+}
+
+function setActiveButton(root: Element | null, value: string): void {
+  root?.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.value === value);
+  });
+}
+
+function setActiveGeometry(value: GeometryKind): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-geometry]').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.geometry === value);
+  });
+}
+
+function syncRange(id: string, value: number): void {
+  const input = document.getElementById(id) as HTMLInputElement | null;
+  if (input) {
+    input.value = String(value);
+  }
+}
+
 function renderConfig(): void {
+  renderer.setClearColor(kernel.getBackgroundColor(), 1);
   if (!configPreview) return;
-  const preset = getPreset('saas');
-  const outputTargets = listOutputTargets().join(', ');
+
+  const meta = INDUSTRY_PRESET_META.find((preset) => preset.name === state.preset);
   configPreview.textContent = JSON.stringify({
-    preset: preset?.name ?? 'custom',
-    outputTargets,
+    preset: meta?.label ?? state.preset,
+    intent: meta?.intent,
+    outputTargets: listOutputTargets(),
     config: {
-      surface: state.surface,
-      vibe: state.vibe,
-      palette: state.palette,
-      reactivity: state.reactivity,
+      ...kernelConfigFromState(),
       geometry: state.geometry,
-      intensity: state.intensity,
-      speed: state.speed,
-      glow: state.glow,
-      grain: state.grain,
     },
   }, null, 2);
 }

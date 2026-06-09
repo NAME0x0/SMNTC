@@ -22,6 +22,11 @@
           <output id="fps" class="fps" aria-label="Frames per second">-- fps</output>
         </header>
 
+        <section class="control-group" aria-labelledby="preset-heading">
+          <h2 id="preset-heading">Preset</h2>
+          <div class="segmented preset-grid" id="presetControls"></div>
+        </section>
+
         <section class="control-group" aria-labelledby="surface-heading">
           <h2 id="surface-heading">Surface</h2>
           <div class="segmented" id="surfaceControls"></div>
@@ -62,6 +67,14 @@
           <label>
             <span>Grain</span>
             <input id="grain" type="range" min="0" max="1" value="0.08" step="0.02" />
+          </label>
+          <label>
+            <span>Chromatic</span>
+            <input id="chromatic" type="range" min="0" max="1" value="0.16" step="0.02" />
+          </label>
+          <label>
+            <span>Vignette</span>
+            <input id="vignette" type="range" min="0" max="1" value="0.3" step="0.02" />
           </label>
         </section>
 
